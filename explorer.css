@@ -24,6 +24,11 @@
 .stage-body .sub-cap { font-size: 12px; color: var(--text-faint); margin: 3px 0 8px; }
 .stage-body .html-stage { background: var(--bg-inset); border: 1px solid var(--border-soft); border-radius: 6px; padding: 16px; overflow: auto; }
 
+/* Safety net: SVG <text> defaults to black. Inheriting a themed fill keeps any
+   label a lab forgot to class readable in dark theme. Anything with its own
+   fill — attribute or class — is unaffected, since those beat inheritance. */
+.stage-body svg, .lab-card svg, .info-block svg, .ref-diagram svg, .hero-viz svg { fill: var(--text-dim); }
+
 .lab-axes .ax-frame { fill: none; stroke: var(--border-soft); }
 .lab-axes .ax-grid { stroke: var(--border-soft); stroke-width: 0.7; }
 .lab-axes .ax-zero { stroke: var(--border); stroke-dasharray: 3 3; }

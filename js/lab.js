@@ -463,9 +463,52 @@ const Lab = (() => {
   // ---------------------------------------------------------------- architecture diagram
   // spec: { w, h, nodes: [{id,label,sub,x,y,w,h,kind,info}], edges: [{from,to,label,bend,dash}] }
   function arch(el, spec, { onNode } = {}) {
-    const W = spec.w || 380, H = spec.h || 210;
+    let W = spec.w || 380, H = spec.h || 210;
     const id = uid("arch");
     el.classList.add("arch-wrap");
+    // Real text metrics so boxes fit their labels with no excess width.
+    // (Oversized estimates were pushing neighbours into each other.)
+    let measure = null;
+    try {
+      const ctx = document.createElement("canvas").getContext("2d");
+      if (ctx) measure = (t, font) => { ctx.font = font; return ctx.measureText(t).width; };
+    } catch (e) { /* fall back to per-character estimates below */ }
+    const nodes = new Map(spec.nodes.map((n) => {
+      const o = { w: 86, h: 34, kind: "op", ...n };
+      // widen to fit the text so labels never spill out of their box
+      const lw = measure ? measure(o.label || "", "600 10.5px 'JetBrains Mono', monospace") : (o.label || "").length * 6.3;
+      const sw = o.sub ? (measure ? measure(o.sub, "8.6px 'JetBrains Mono', monospace") : o.sub.length * 5.2) : 0;
+      o.w = Math.min(220, Math.max(o.w, lw + 22, sw + 20));
+      // clamp the box inside the viewBox so edge nodes are not cut off
+      o.x = Math.min(Math.max(n.x, o.w / 2 + 4), W - o.w / 2 - 4);
+      o.y = Math.min(Math.max(n.y, o.h / 2 + 4), H - o.h / 2 - 4);
+      return [n.id, o];
+    }));
+    // Push apart boxes that still overlap on tight specs: sweep rightward,
+    // then downward, growing the viewBox instead of squeezing neighbours.
+    const GAP = 8, arr = [...nodes.values()];
+    for (let pass = 0; pass < 12; pass++) {
+      let moved = false;
+      for (const a of [...arr].sort((p, q) => p.x - q.x)) for (const b of arr) {
+        if (a === b || b.x <= a.x) continue;
+        if (Math.abs(a.y - b.y) >= (a.h + b.h) / 2 + 4) continue;
+        const need = (a.x + a.w / 2) + GAP - (b.x - b.w / 2);
+        if (need > 0) { b.x += need; moved = true; }
+      }
+      if (!moved) break;
+    }
+    for (let pass = 0; pass < 12; pass++) {
+      let moved = false;
+      for (const a of [...arr].sort((p, q) => p.y - q.y)) for (const b of arr) {
+        if (a === b || b.y <= a.y) continue;
+        if (Math.abs(a.x - b.x) >= (a.w + b.w) / 2 + 4) continue;
+        const need = (a.y + a.h / 2) + GAP - (b.y - b.h / 2);
+        if (need > 0) { b.y += need; moved = true; }
+      }
+      if (!moved) break;
+    }
+    W = Math.ceil(Math.max(W, ...arr.map((n) => n.x + n.w / 2 + 6)));
+    H = Math.ceil(Math.max(H, ...arr.map((n) => n.y + n.h / 2 + 6)));
     const svg = d3.select(el).append("svg").attr("viewBox", `0 0 ${W} ${H}`).attr("class", "arch-svg");
     const defs = svg.append("defs");
     for (const [k, c] of [["", "var(--text-faint)"], ["-on", "var(--accent)"]]) {
@@ -473,15 +516,6 @@ const Lab = (() => {
         .attr("markerWidth", 6.5).attr("markerHeight", 6.5).attr("orient", "auto-start-reverse")
         .append("path").attr("d", "M0,0 L10,5 L0,10 z").attr("fill", c);
     }
-    const nodes = new Map(spec.nodes.map((n) => {
-      const o = { w: 86, h: 34, kind: "op", ...n };
-      // widen to fit the text so labels never spill out of their box
-      o.w = Math.min(220, Math.max(o.w, (o.label || "").length * 7.2 + 20, (o.sub || "").length * 5.5 + 18));
-      // clamp the widened box inside the viewBox so edge nodes are not cut off
-      o.x = Math.min(Math.max(n.x, o.w / 2 + 4), W - o.w / 2 - 4);
-      o.y = Math.min(Math.max(n.y, o.h / 2 + 4), H - o.h / 2 - 4);
-      return [n.id, o];
-    }));
     const anchor = (a, tx, ty) => {
       const dx = tx - a.x, dy = ty - a.y;
       const s = Math.min((a.w / 2 + 3) / Math.max(Math.abs(dx), 1e-9), (a.h / 2 + 3) / Math.max(Math.abs(dy), 1e-9));
@@ -923,25 +957,24 @@ const Lab = (() => {
     document.addEventListener("keydown", onKey);
 
     // ---- fit the stage so the stage and the player sit inside the viewport
+    // Bare-SVG stages are sized to the viewport; HTML stages are left to
+    // stretch with their content (the page scrolls) so tall content never
+    // creates a nested inner scroller with a detached floating thumb.
     const fitStage = () => {
       const body = R("stage");
       if (!body || !root.isConnected || root.offsetParent === null) return;
       const svg = body.querySelector(":scope > svg.lab-svg:only-child");
-      const html = body.querySelector(":scope > .html-stage:only-child");
-      if (!svg && !html) return;
+      if (!svg) { requestAnimationFrame(markCtrl); return; }
       const mobile = window.innerWidth <= 780;
-      if (mobile) { if (svg) svg.style.height = ""; if (html) html.style.maxHeight = ""; return; }
+      if (mobile) { svg.style.height = ""; return; }
       const main = document.getElementById("main");
-      const target = svg || html;
-      const top = target.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop;
+      const top = svg.getBoundingClientRect().top - main.getBoundingClientRect().top + main.scrollTop;
       const hint = R("hint"), pl = R("player");
       const below = (hint ? hint.offsetHeight + 6 : 0) + 12 + 2 + (pl ? pl.offsetHeight : 0) + 16;
       const avail = main.clientHeight - top - below;
-      if (svg) {
-        const vb = svg.viewBox && svg.viewBox.baseVal;
-        const natural = vb && vb.width ? (body.clientWidth * vb.height) / vb.width : 440;
-        svg.style.height = Math.round(Math.max(Math.min(260, natural), Math.min(natural, avail))) + "px";
-      } else html.style.maxHeight = Math.round(Math.max(320, avail)) + "px";
+      const vb = svg.viewBox && svg.viewBox.baseVal;
+      const natural = vb && vb.width ? (body.clientWidth * vb.height) / vb.width : 440;
+      svg.style.height = Math.round(Math.max(Math.min(260, natural), Math.min(natural, avail))) + "px";
       requestAnimationFrame(markCtrl);
     };
     // controls column is as tall as the stage and scrolls internally; fade edges show there is more

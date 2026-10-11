@@ -42,7 +42,7 @@
   function mount(root) {
     const lab = Lab.studio(root, {
       id: "mha", fps: 0.9, plane: false,
-      stageHTML: `<div class="html-stage"><div class="sub-cap">tokens · hover one to see where each head looks</div><svg data-r="arcs" viewBox="0 0 720 120" style="width:100%;height:auto;max-height:130px"></svg><div data-r="toks" class="chip-row" style="justify-content:space-around;margin:0 0 12px"></div><div class="g2" data-r="grid"></div></div>`,
+      stageHTML: `<div class="html-stage"><div class="sub-cap">tokens · hover one to see where each head looks</div><svg data-r="arcs" viewBox="0 0 720 120" style="width:100%;height:auto;display:block"></svg><div data-r="toks" class="chip-row" style="justify-content:space-around;margin:0 0 12px"></div><div class="g2" data-r="grid"></div></div>`,
       tools: ui.btn("replay", "replay", true),
       side: [
         { title: "input", html: `<div class="field"><label>sentence (≤ 12 words)</label><input type="text" data-k="txt" value="the cat sat on the mat and the cat slept" /></div><div class="note">Repeat a word to trigger the induction head.</div>` },
@@ -69,13 +69,30 @@
       const tk = lab.R("toks");
       tk.innerHTML = toks.map((t, i) => `<span class="tok${qi === i ? " on" : ""}" data-i="${i}">${esc(t)}</span>`).join("");
       tk.querySelectorAll(".tok").forEach((el) => { el.onmouseenter = () => { hover = +el.dataset.i; lab.player.redraw(); }; });
-      const arcs = d3.select(lab.R("arcs")); arcs.selectAll("*").remove();
-      const xs = (i) => 360 + (i - (T - 1) / 2) * Math.min(64, 700 / T);
+      const arcsEl = lab.R("arcs");
+      const arcs = d3.select(arcsEl); arcs.selectAll("*").remove();
+      // Anchor arc endpoints to the measured chip centres so every arc lands
+      // on its token even when chips have uneven widths (space-around does
+      // not place them on a uniform grid). Falls back to even spacing.
+      const svgBox = arcsEl.getBoundingClientRect();
+      const chips = [...tk.querySelectorAll(".tok")];
+      const step = Math.min(64, 700 / T);
+      let centres = null;
+      if (chips.length === T && svgBox.width > 1) {
+        centres = chips.map((c) => {
+          const r = c.getBoundingClientRect();
+          return Math.min(712, Math.max(8, (((r.left + r.width / 2) - svgBox.left) / svgBox.width) * 720));
+        });
+      }
+      const xs = (i) => centres ? centres[i] : 360 + (i - (T - 1) / 2) * step;
       const visible = show === -1 ? [] : show === "all" ? R.H.map((_, i) => i) : [show];
+      if (visible.length && T > 1) arcs.append("line").attr("x1", Math.max(4, xs(0) - 14)).attr("x2", Math.min(716, xs(T - 1) + 14)).attr("y1", 118).attr("y2", 118).attr("stroke", "var(--border-soft)").attr("stroke-width", 1);
       visible.forEach((hi) => R.H[hi].A[qi].forEach((w, j) => {
         if (w < 0.03 || j === qi) return;
-        const x1 = xs(qi), x2 = xs(j), hgt = Math.min(110, 20 + Math.abs(x2 - x1) * 0.4) + hi * 4;
-        arcs.append("path").attr("d", `M${x1},118 Q${(x1 + x2) / 2},${118 - hgt * 1.5} ${x2},118`).attr("fill", "none").attr("stroke", col(hi)).attr("stroke-width", 1 + 7 * w).attr("stroke-opacity", 0.3 + 0.65 * w);
+        const x1 = xs(qi), x2 = xs(j);
+        const apex = Math.max(6, 118 - (Math.min(110, 20 + Math.abs(x2 - x1) * 0.4) + hi * 4) * 1.5);
+        arcs.append("path").attr("d", `M${x1},118 Q${(x1 + x2) / 2},${apex} ${x2},118`).attr("fill", "none").attr("stroke", col(hi)).attr("stroke-width", 1 + 7 * w).attr("stroke-opacity", 0.3 + 0.65 * w);
+        arcs.append("circle").attr("cx", x2).attr("cy", 116).attr("r", 2.2).attr("fill", col(hi)).attr("opacity", 0.9);
       }));
       if (!visible.length) arcs.append("text").attr("x", 360).attr("y", 70).attr("text-anchor", "middle").attr("class", "lbl").text("arcs appear once heads compute attention");
       const grid = lab.R("grid"); grid.innerHTML = "";
