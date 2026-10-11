@@ -190,7 +190,7 @@ a { color: inherit; transition: color 0.15s ease, background 0.15s ease, text-de
 
 .search-icon { flex-shrink: 0; color: var(--text-faint); }
 
-.search input {
+.search input[type="text"] {
   flex: 1;
   min-width: 0;
   width: auto;
@@ -203,7 +203,7 @@ a { color: inherit; transition: color 0.15s ease, background 0.15s ease, text-de
   padding: 9px 0;
 }
 
-.search input:focus { outline: none; }
+.search input[type="text"]:focus { outline: none; }
 .search input::placeholder { color: var(--text-faint); }
 
 .search-kbd {
@@ -384,8 +384,9 @@ a { color: inherit; transition: color 0.15s ease, background 0.15s ease, text-de
 /* ---------- supplementary guide pages ---------- */
 .guide-bar {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 14px;
+  gap: 12px 14px;
   border-bottom: 1px solid var(--border);
   margin-bottom: 26px;
   padding-bottom: 14px;
@@ -601,7 +602,8 @@ a { color: inherit; transition: color 0.15s ease, background 0.15s ease, text-de
 .banner {
   display: flex;
   align-items: center;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 6px 10px;
   padding: 8px 20px;
   border-bottom: 1px solid var(--border);
   color: var(--text-dim);
@@ -749,6 +751,8 @@ a { color: inherit; transition: color 0.15s ease, background 0.15s ease, text-de
   gap: 26px;
   border-bottom: 1px solid var(--border);
   margin-bottom: 22px;
+  flex-wrap: wrap;
+  row-gap: 0;
 }
 
 .tab {

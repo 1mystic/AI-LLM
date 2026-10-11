@@ -108,7 +108,7 @@
 .mono { font-family: var(--mono); }
 .dimtxt { color: var(--text-faint); }
 .doc-card { border: 1px solid var(--border-soft); border-radius: 6px; padding: 8px 11px; background: var(--bg-raised); font-size: 13px; line-height: 1.5; transition: border-color .15s ease, opacity .15s ease; }
-.doc-card .dc-head { display: flex; gap: 8px; align-items: baseline; font-family: var(--mono); font-size: 10.5px; color: var(--text-faint); margin-bottom: 2px; }
+.doc-card .dc-head { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: baseline; font-family: var(--mono); font-size: 10.5px; color: var(--text-faint); margin-bottom: 2px; }
 .doc-card .dc-head b { color: var(--text); font-family: inherit; font-size: 11.5px; }
 .doc-card .dc-score { margin-left: auto; color: var(--text-dim); font-variant-numeric: tabular-nums; }
 .doc-card.on { border-color: var(--accent); }
@@ -194,7 +194,7 @@ input[type="range"], input[type="checkbox"] { accent-color: var(--accent); }
 .ref-diagram { margin: 10px 0 18px; padding: 14px; border: 1px solid var(--border-soft); border-radius: 10px; background: var(--bg-inset); }
 .code-stack { display: flex; flex-direction: column; gap: 18px; }
 .code-panel { border: 1px solid var(--border); border-radius: 10px; overflow: hidden; background: var(--bg-inset); min-width: 0; }
-.code-head { display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-bottom: 1px solid var(--border-soft); background: var(--bg-raised); font-size: 11px; }
+.code-head { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding: 6px 10px; border-bottom: 1px solid var(--border-soft); background: var(--bg-raised); font-size: 11px; }
 .code-lang { text-transform: uppercase; letter-spacing: .6px; color: var(--accent); font-weight: 600; }
 .code-title { color: var(--text-dim); flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .code-copy { margin-left: auto; font: inherit; font-size: 10.5px; padding: 2px 8px; border-radius: 6px; border: 1px solid var(--border); background: transparent; color: var(--text-dim); cursor: pointer; }
