@@ -163,18 +163,6 @@ a { color: inherit; transition: color 0.15s ease, background 0.15s ease, text-de
 .brand:hover { background: var(--bg-inset); }
 .brand:focus-visible { outline: 2px solid var(--pastel-green); outline-offset: 2px; }
 
-.brand .glyph {
-  display: inline-block;
-  width: 18px;
-  height: 18px;
-  background: var(--accent);
-  color: var(--bg);
-  text-align: center;
-  line-height: 18px;
-  font-size: 12px;
-  border-radius: 3px;
-}
-
 .topbar-right {
   display: flex;
   align-items: center;
