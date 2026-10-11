@@ -294,6 +294,10 @@ math { font-size: 1.05em; }
   .statusbar .sb-hide-m { display: none; }
   .home-hero h1 { font-size: 24px; }
   .class-pick { margin-left: 0; }
+  /* Mobile: the window is the only scroller. Nested auto/contain regions
+     would swallow touch gestures instead of chaining them to the page. */
+  .main, .sidebar { overflow: visible; overscroll-behavior: auto; }
+  .panel.lab > .controls { overscroll-behavior: auto; }
 }
 @media (prefers-reduced-motion: reduce) {
   .arch-edge.on .ae-flow { animation: none; }
